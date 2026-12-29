@@ -1,0 +1,6 @@
+{
+  "name": "OBSERVA",
+  "description": "Application intelligence and monitoring platform for real-time uptime, API performance, error intelligence, alert rules, and incident management.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
