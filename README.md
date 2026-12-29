@@ -32,7 +32,8 @@ src/
 
 1. Install dependencies:
    ```bash
-   npm install
+   npm install --legacy-peer-deps
+npm install react-is --no-save --legacy-peer-deps
    ```
 2. Copy `.env.example` to `.env` (optional — if `MONGODB_URI` is unset or unreachable, OBSERVA automatically starts its built-in persistent MongoDB engine in `./data/mongo`):
    ```bash
@@ -51,7 +52,7 @@ src/
    ```bash
    OBSERVA_URL=http://localhost:3000 OBSERVA_API_KEY=your_key node examples/observa-node-client.mjs
    ```
-
+See [CODE0_ACTIVITIES.md](CODE0_ACTIVITIES.md) for full activity notes.
 ## Production Build
 
 ```bash
