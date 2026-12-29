@@ -56,6 +56,9 @@ const batchSchema = z.object({
   events: z.array(singleEventSchema).min(1).max(50),
 });
 
+const MAX_FUTURE_TIMESTAMP_MS = 5 * 60 * 1000;
+const MAX_PAST_TIMESTAMP_MS = 7 * 24 * 60 * 60 * 1000;
+
 // Public telemetry ingestion endpoint protected by x-observa-key
 router.post(
   '/events',
@@ -67,6 +70,26 @@ router.post(
     const eventsInput = Array.isArray(rawBody?.events)
       ? batchSchema.parse(rawBody).events
       : [singleEventSchema.parse(rawBody)];
+
+    const validationNow = Date.now();
+    const earliestTimestamp = validationNow - MAX_PAST_TIMESTAMP_MS;
+    const latestTimestamp = validationNow + MAX_FUTURE_TIMESTAMP_MS;
+
+    for (const item of eventsInput) {
+      if (!item.timestamp) continue;
+
+      const eventTime = new Date(item.timestamp);
+      if (
+        Number.isNaN(eventTime.getTime()) ||
+        eventTime.getTime() < earliestTimestamp ||
+        eventTime.getTime() > latestTimestamp
+      ) {
+        throw new HttpError(
+          400,
+          'Event timestamp must be within 7 days in the past and 5 minutes in the future.'
+        );
+      }
+    }
 
     const docsToInsert = [];
     let groupedErrors = 0;

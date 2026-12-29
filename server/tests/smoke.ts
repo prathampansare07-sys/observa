@@ -86,6 +86,58 @@ async function run() {
   const appId = created.body.application._id as string;
   const apiKey = created.body.apiKey as string;
 
+  const now = Date.now();
+  const omittedTimestamp = await request('/api/monitor/events', {
+    method: 'POST',
+    headers: { 'x-observa-key': apiKey },
+    body: JSON.stringify({
+      method: 'GET',
+      endpoint: '/api/timestamp-omitted',
+      statusCode: 200,
+      responseTime: 10,
+    }),
+  });
+  assert.equal(omittedTimestamp.status, 201, 'Omitted timestamp should default to now');
+
+  const allowedFutureTimestamp = await request('/api/monitor/events', {
+    method: 'POST',
+    headers: { 'x-observa-key': apiKey },
+    body: JSON.stringify({
+      method: 'GET',
+      endpoint: '/api/timestamp-valid-future',
+      statusCode: 200,
+      responseTime: 10,
+      timestamp: new Date(now + 4 * 60 * 1000).toISOString(),
+    }),
+  });
+  assert.equal(allowedFutureTimestamp.status, 201, 'Timestamp within 5 minutes future should be accepted');
+
+  const tooFarFutureTimestamp = await request('/api/monitor/events', {
+    method: 'POST',
+    headers: { 'x-observa-key': apiKey },
+    body: JSON.stringify({
+      method: 'GET',
+      endpoint: '/api/timestamp-too-future',
+      statusCode: 200,
+      responseTime: 10,
+      timestamp: new Date(now + 6 * 60 * 1000).toISOString(),
+    }),
+  });
+  assert.equal(tooFarFutureTimestamp.status, 400, 'Timestamp beyond 5 minutes future should be rejected');
+
+  const tooOldTimestamp = await request('/api/monitor/events', {
+    method: 'POST',
+    headers: { 'x-observa-key': apiKey },
+    body: JSON.stringify({
+      method: 'GET',
+      endpoint: '/api/timestamp-too-old',
+      statusCode: 200,
+      responseTime: 10,
+      timestamp: new Date(now - 7 * 24 * 60 * 60 * 1000 - 60 * 1000).toISOString(),
+    }),
+  });
+  assert.equal(tooOldTimestamp.status, 400, 'Timestamp older than 7 days should be rejected');
+
   // Create alert rule: error_rate > 1%
   const rule = await request('/api/alerts', {
     method: 'POST',
